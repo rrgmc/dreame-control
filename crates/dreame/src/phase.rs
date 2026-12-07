@@ -85,9 +85,10 @@ pub fn job_active(s: &Status) -> bool {
     }
 }
 
-/// The error the robot reports, if any, as a short sentence.
+/// The error the robot reports, if any, as a short sentence. Codes that are not faults on this
+/// model, such as 68 after a finished task on self-wash models, are left out.
 pub fn error_text(s: &Status) -> Option<String> {
-    let e = s.error.filter(|e| e.code() != 0)?;
+    let e = s.active_error()?;
     Some(match e.label() {
         Some(l) => trf("{error} (error {code})", &[("error", &capitalise(tr(l))), ("code", &e.code())]),
         None => trf("Error {code}", &[("code", &e.code())]),
@@ -174,7 +175,7 @@ pub struct Notice {
 /// a job that ended.
 pub fn notices(before: &Status, after: &Status) -> Vec<Notice> {
     let mut out = Vec::new();
-    let error = |s: &Status| s.error.map(|e| e.code()).filter(|c| *c != 0);
+    let error = |s: &Status| s.active_error().map(|e| e.code());
     if let (Some(text), true) = (error_text(after), error(after) != error(before)) {
         out.push(Notice { title: tr("The robot needs attention").into(), body: text, good: false });
     }
@@ -285,5 +286,16 @@ mod tests {
         assert_eq!(n.len(), 1);
         assert_eq!(n[0].title, "The robot needs attention");
         assert!(notices(&stuck, &stuck).is_empty());
+    }
+
+    #[test]
+    fn code_68_after_a_finished_job_is_not_an_error() {
+        // r2579a: the job ends, the robot dries its mops on the dock and 2.2 reads 68.
+        let running = job(1, 3, 0, 19, 25);
+        let drying = job(8, 0, 68, 0, 0);
+        assert_eq!(error_text(&drying), None);
+        let n = notices(&running, &drying);
+        assert_eq!(n.len(), 1);
+        assert_eq!(n[0].title, "Cleaning finished");
     }
 }
