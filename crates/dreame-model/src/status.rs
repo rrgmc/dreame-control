@@ -206,6 +206,15 @@ impl Status {
         self.faults.as_ref().map(|x| x.active(&f)).unwrap_or_default()
     }
 
+    /// The error (2.2) an app should show, filtered for this model: none for 0, and none for 68
+    /// on self-wash models, where 68 follows a normal finished task, unless the robot is in the
+    /// error state.
+    pub fn active_error(&self) -> Option<Open<ErrorCode>> {
+        let e = self.error.filter(|e| e.code() != 0)?;
+        let in_error = self.state.is_some_and(|s| s.is(State::Error));
+        (e.code() != 68 || !self.ctx.self_wash_base || in_error).then_some(e)
+    }
+
     /// The logical cleaning mode from 4.23, under the context's polarity.
     pub fn logical_cleaning_mode(&self) -> Option<Open<CleaningMode>> {
         self.cleaning_mode.map(|g| g.logical(self.ctx.polarity))
@@ -291,6 +300,7 @@ pub(crate) mod tests {
         assert_eq!(s.error, Some(Open::Known(ErrorCode::RemoveMop)));
         assert_eq!(s.faults.as_ref().unwrap().codes, vec![68]);
         assert!(s.active_faults().is_empty(), "68 is not a fault on self-wash models");
+        assert_eq!(s.active_error(), None, "68 is not an error on self-wash models");
         assert_eq!((s.cleaning_time_min, s.cleaned_area_m2), (Some(15), Some(11)));
         assert_eq!(s.suction, Some(Open::Known(SuctionLevel::Strong)));
         assert_eq!(s.wetness, Some(15));
@@ -332,5 +342,23 @@ pub(crate) mod tests {
         assert_eq!(s.decode_errors.len(), 1);
         assert_eq!(s.cleaning_progress, Some(42));
         assert_eq!(s.raw.len(), 4);
+    }
+
+    #[test]
+    fn active_error_drops_68_on_self_wash_models() {
+        let status = |ctx: DecodeContext, state: i64, error: i64| {
+            let mut s = Status::new(ctx);
+            s.update(PropId::new(2, 1), &RawValue::Int(state));
+            s.update(PropId::new(2, 2), &RawValue::Int(error));
+            s
+        };
+        let wash = DecodeContext::default();
+        let plain = DecodeContext { self_wash_base: false, ..wash };
+        // 6 charging, 4 error.
+        assert_eq!(status(wash, 6, 0).active_error(), None);
+        assert_eq!(status(wash, 6, 68).active_error(), None);
+        assert_eq!(status(wash, 4, 68).active_error(), Some(Open::Known(ErrorCode::RemoveMop)));
+        assert_eq!(status(plain, 6, 68).active_error(), Some(Open::Known(ErrorCode::RemoveMop)));
+        assert_eq!(status(wash, 6, 1).active_error().map(|e| e.code()), Some(1));
     }
 }
