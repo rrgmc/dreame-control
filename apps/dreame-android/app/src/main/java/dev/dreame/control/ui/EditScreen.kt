@@ -92,6 +92,7 @@ private val Wrong = Color(0xFFD23232)
 fun EditScreen(dreame: Dreame, onBack: () -> Unit) {
     val map by dreame.map.collectAsStateWithLifecycle()
     val status by dreame.status.collectAsStateWithLifecycle()
+    val live by dreame.live.collectAsStateWithLifecycle()
     val busy by dreame.busy.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -234,7 +235,7 @@ fun EditScreen(dreame: Dreame, onBack: () -> Unit) {
             MapCanvas(
                 m,
                 coloured,
-                Overlay(path = emptyList(), robot = null, marks = marks(selectedZone, staged, drawing, tool), hiddenLabels = true),
+                Overlay(path = emptyList(), robot = shownRobot(m, status, live), marks = marks(selectedZone, staged, drawing, tool), hiddenLabels = true),
                 viewport,
                 Modifier.weight(1f).fillMaxWidth(),
                 onTap = ::onTap,

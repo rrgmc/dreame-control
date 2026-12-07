@@ -299,7 +299,8 @@ impl Home {
         self.focused = ui.ctx().input(|i| i.viewport().focused.unwrap_or(true));
         if let Some(ed) = self.editor.as_mut() {
             let idle = !phase::job_active(&self.status);
-            if let crate::edit::EditExit::Back = ed.ui(ui, backend, idle) {
+            let pose = shown_pose(&self.status, self.pose, self.map.as_ref().and_then(|l| l.map.dock));
+            if let crate::edit::EditExit::Back = ed.ui(ui, backend, idle, pose) {
                 self.editor = None;
             }
             return exit;
