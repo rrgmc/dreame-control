@@ -264,16 +264,12 @@ fun HomeScreen(dreame: Dreame) {
                         else -> emptyList()
                     }
                     val path = live?.path?.takeIf { it.isNotEmpty() } ?: m.path
-                    // On the dock the robot sends no position, so the last one is stale: draw
-                    // it on the charger, as the desktop app does.
-                    val docked = s?.phase == Phase.DOCKED || s?.phase == Phase.AT_STATION
-                    val robot = if (docked && m.dock != null) m.dock else live?.robot ?: m.robot
                     MapCanvas(
                         m,
                         coloured,
                         Overlay(
                             path = path,
-                            robot = robot,
+                            robot = shownRobot(m, s, live),
                             picked = if (target == Target.Rooms) picked else emptyList(),
                             zone = if (target == Target.Zone) zone else null,
                             zoneEditable = target == Target.Zone && !job,

@@ -14,6 +14,7 @@
 use crate::backend::{Backend, LoadedMap, Msg, SharedRobot};
 use crate::mapview::{CellMark, Drag, Mark, MapInput, MapView, Overlay};
 use dreame::archiveedit::GridEdit;
+use dreame::live::RobotPose;
 use dreame::mapedit::{self, Edit};
 use dreame::shapes::{self, Selection, Shape, ZoneKind};
 use dreame_i18n::{tr, trf, trn};
@@ -289,7 +290,8 @@ impl EditMap {
         }
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui, backend: &Backend, can_edit: bool) -> EditExit {
+    /// `pose` is where to draw the robot: live, or on the dock while it charges.
+    pub fn ui(&mut self, ui: &mut egui::Ui, backend: &Backend, can_edit: bool, pose: Option<RobotPose>) -> EditExit {
         let mut exit = EditExit::Stay;
         // An open dialog takes Esc itself and closes.
         let dialog = self.unhide.is_some() || self.restore.is_some() || self.rename.is_some();
@@ -363,7 +365,7 @@ impl EditMap {
             let no_path = Path::default();
             let overlay = Overlay {
                 path: if self.show_path { &self.path } else { &no_path },
-                pose: None,
+                pose,
                 picked: &[],
                 zone: None,
                 drag: if self.saving || !can_edit { Drag::Pan } else { self.drag() },

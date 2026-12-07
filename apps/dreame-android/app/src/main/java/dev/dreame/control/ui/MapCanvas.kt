@@ -49,7 +49,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uniffi.dreame_ffi.CellPose
 import uniffi.dreame_ffi.CellRect
+import uniffi.dreame_ffi.HomeStatus
+import uniffi.dreame_ffi.LiveFrame
 import uniffi.dreame_ffi.PathStep
+import uniffi.dreame_ffi.Phase
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -105,6 +108,15 @@ data class Overlay(
     /** Show hidden rooms' names too, greyed. */
     val hiddenLabels: Boolean = false,
 )
+
+/**
+ * Where to draw the robot: its live position, else the map's. On the dock the robot sends no
+ * position, so the last one is stale: draw it on the charger, as the desktop app does.
+ */
+fun shownRobot(map: MapState, status: HomeStatus?, live: LiveFrame?): CellPose? {
+    val docked = status?.phase == Phase.DOCKED || status?.phase == Phase.AT_STATION
+    return if (docked && map.dock != null) map.dock else live?.robot ?: map.robot
+}
 
 /** A line or rectangle from [a] to [b] in cell space, drawn over the map. */
 data class Mark(val a: Offset, val b: Offset, val line: Boolean, val color: Color)
