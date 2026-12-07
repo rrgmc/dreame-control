@@ -4,6 +4,12 @@ All notable changes to Dreame Control are listed in this file. The format follow
 
 Changes that are not released yet are in [changelog/unreleased/](changelog/unreleased/), one file per change. Each release merges them into a new section here. See [changelog/README.md](changelog/README.md).
 
+## [1.8.0] - 2026-12-07
+
+### Fixed
+
+- Robots with a self-wash station no longer show "Remove mop (error 68)" after a finished job, and the "Cleaning finished" notification now appears on them.
+
 ## [1.7.0] - 2026-12-07
 
 ### Changed
