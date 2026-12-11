@@ -13,7 +13,7 @@ On a `release/X.Y.Z` branch, in one commit:
    task changelog:release -- X.Y.Z
    ```
 
-   This adds the `## [X.Y.Z] - <date>` section to `CHANGELOG.md` and deletes the files in `changelog/unreleased/`. Read the new section and fix its wording in `CHANGELOG.md` if needed. The command fails when there are no fragments; a release with nothing to tell users still needs one.
+   This adds the `## [X.Y.Z] - <date>` section to `CHANGELOG.md` and deletes the fragments in `changelog.d/`. Read the new section and fix its wording in `CHANGELOG.md` if needed. The command fails when there are no fragments; a release with nothing to tell users still needs one.
 
 3. Run `task check`.
 

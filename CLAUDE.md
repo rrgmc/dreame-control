@@ -21,7 +21,7 @@ Dreame Control, an open replacement for the Dreamehome app: a Rust library for D
 - `task app`: run Dreame Control for desktop.
 - `task android`: build the Rust library, its Kotlin bindings and the Android debug APK.
 - `task test:fixtures` / `task test:live`: the tests on real captures / against the real cloud (read-only).
-- `task changelog:check`: check the changelog fragments.
+- `task changelog:check`: check the fragments in `changelog.d/`.
 
 ## Layout
 
@@ -40,7 +40,7 @@ Dreame Control, an open replacement for the Dreamehome app: a Rust library for D
 | `apps/dreame-android` | Dreame Control for Android, the end-user app (Compose) on `dreame-ffi`'s `app` API; build with `task android` or `task android:release` |
 | `tools/dreame-lab-editor` | Lab map editor (egui) for trying features before they reach the apps |
 | `tools/dreame-lab-android` | Android lab app on `dreame-ffi`; build with `task lab:android` |
-| `changelog/` | Unreleased changelog fragments, merged into `CHANGELOG.md` on release |
+| `changelog.d/` | Unreleased changelog fragments, merged into `CHANGELOG.md` on release |
 | `scripts/` | Repository scripts, such as `changelog.sh` |
 | `docs/research/` | Protocol, device model and map research |
 | `local/` | Git-ignored: credentials (`local/env`), captures and outputs (`local/out/`), reference clones, APK analysis |
