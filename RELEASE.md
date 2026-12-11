@@ -28,4 +28,6 @@ git tag -a vX.Y.Z -m "X.Y.Z" <merged commit>
 git push origin vX.Y.Z
 ```
 
-The release workflow first checks that `CHANGELOG.md` has a section for the tag's version, and fails at once if not. The GitHub release notes are that section, followed by GitHub's list of merged pull requests.
+The release workflow first checks the tag: it must be `vX.Y.Z` on `master` and match `[workspace.package] version`, and `CHANGELOG.md` must have a section for its version. It fails at once if not. It then runs the full CI on the tag, every platform, next to the release builds, and publishes the release only when both pass. The GitHub release notes are the changelog section, followed by GitHub's list of merged pull requests.
+
+A tag `vX.Y.Z-rc.N` (with `version = "X.Y.Z-rc.N"` in `Cargo.toml`) is published as a prerelease. It merges no fragments and needs no changelog section; its notes are GitHub's list only.

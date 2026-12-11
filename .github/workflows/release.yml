@@ -3,8 +3,11 @@
 #   git tag v0.2.0
 #   git push origin v0.2.0
 # Nothing runs on ordinary pushes. The release takes the tag's name; the packages take its number.
-# The release notes are the version's section of CHANGELOG.md; the workflow stops at once when the
-# section is missing. See RELEASE.md.
+# The tag must be vX.Y.Z (or vX.Y.Z-rc.N, published as a prerelease), on master, and match the
+# version in Cargo.toml. The release notes are the version's section of CHANGELOG.md; the workflow
+# stops at once when the section is missing (a prerelease has no section: its notes are generated).
+# The full CI runs on the tag, every platform, and the release is published only when it passes.
+# See RELEASE.md.
 #
 # The Android APK is signed with the release key from these repository secrets:
 #   ANDROID_KEYSTORE_BASE64    the keystore file, base64-encoded
@@ -32,14 +35,23 @@ permissions:
   contents: write
 
 jobs:
+  # The tag: vX.Y.Z or vX.Y.Z-<prerelease>, on master, and the version in Cargo.toml.
+  check:
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.12.0
+    with:
+      version-files: Cargo.toml
+
   # Fails at once, before the long builds, when CHANGELOG.md has no section for the tag's version.
+  # A prerelease leaves the fragments for the final version, so it needs no section.
   changelog:
     name: Changelog section
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Section for the version
+        if: needs.check.outputs.prerelease != 'true'
         run: |
           if ! bash scripts/changelog.sh notes "$GITHUB_REF_NAME"; then
             echo "::error::CHANGELOG.md has no section for ${GITHUB_REF_NAME#v}. Merge the fragments with 'task changelog:release' in the release commit."
@@ -243,9 +255,14 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # Every platform and component must pass CI before the release is published.
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
   release:
     name: Publish the release
-    needs: [build, android]
+    needs: [check, build, android, ci]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -256,15 +273,26 @@ jobs:
           merge-multiple: true
 
       # The notes are the version's section of CHANGELOG.md, followed by GitHub's list of the
-      # merged pull requests. The changelog job has already checked that the section exists.
+      # merged pull requests. The changelog job has already checked that the section exists. A
+      # prerelease has only GitHub's list.
       - name: Release notes from the changelog
-        run: bash scripts/changelog.sh notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+        env:
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = true ]; then
+            : > "$RUNNER_TEMP/notes.md"
+          else
+            bash scripts/changelog.sh notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          fi
 
       - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          prerelease=()
+          if [ "$PRERELEASE" = true ]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/* "${prerelease[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "Dreame Control $GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" \
