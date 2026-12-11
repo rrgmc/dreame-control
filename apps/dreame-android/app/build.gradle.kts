@@ -1,9 +1,9 @@
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 // Release signing comes from keystore.properties next to settings.gradle.kts (git-ignored):
@@ -24,6 +24,17 @@ val keystore = rootProject.file("keystore.properties").takeIf { it.isFile }?.let
     }
 }
 
+// The version is the release tag's: the release workflow passes -PappVersion=X.Y.Z. A local build
+// takes the workspace version from Cargo.toml, so it still installs over a released APK.
+val appVersion = (findProperty("appVersion") as String?)?.takeIf { it.isNotBlank() }
+    ?: rootProject.file("../../Cargo.toml").readLines()
+        .dropWhile { it.trim() != "[workspace.package]" }.drop(1)
+        .takeWhile { !it.startsWith("[") }
+        .firstNotNullOfOrNull { Regex("""^version\s*=\s*"(.+)"""").find(it)?.groupValues?.get(1) }
+    ?: "0.0.0"
+val (versionMajor, versionMinor, versionPatch) =
+    appVersion.substringBefore('-').split('.').map { it.toInt() }
+
 android {
     namespace = "dev.dreame.control"
     compileSdk = 36
@@ -32,9 +43,9 @@ android {
         applicationId = "dev.dreame.control"
         minSdk = 26
         targetSdk = 36
-        // The release workflow sets both from the version tag; a local build is 1.8.0.
-        versionCode = System.getenv("DREAME_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("DREAME_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.8.0"
+        // versionCode grows with each release: 1.2.3 becomes 10203.
+        versionCode = (versionMajor * 10_000 + versionMinor * 100 + versionPatch).coerceAtLeast(1)
+        versionName = appVersion
     }
 
     signingConfigs {
@@ -81,14 +92,14 @@ kotlin {
 dependencies {
     // UniFFI's generated Kotlin calls the Rust library through JNA and exposes async functions
     // as suspend functions.
-    implementation("net.java.dev.jna:jna:5.17.0@aar")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation(libs.jna) { artifact { name = "jna"; type = "aar" } }
+    implementation(libs.kotlinx.coroutines.android)
 
-    implementation("androidx.core:core-ktx:1.17.0")
-    implementation("androidx.activity:activity-compose:1.12.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.compose.ui:ui:1.9.5")
-    implementation("androidx.compose.foundation:foundation:1.9.5")
-    implementation("androidx.compose.material3:material3:1.4.0")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
 }

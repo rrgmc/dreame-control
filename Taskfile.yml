@@ -52,7 +52,7 @@ tasks:
       - task: test
 
   changelog:check:
-    desc: Check the changelog fragments in changelog/unreleased/.
+    desc: Check the changelog fragments in changelog.d/.
     cmds:
       - bash scripts/changelog.sh check
 

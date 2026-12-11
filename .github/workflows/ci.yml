@@ -1,102 +1,72 @@
-# Checks every push to master and every pull request: clippy and the tests for the Rust
-# workspace, and a debug build of the Android app. Live and real-capture tests skip themselves,
-# since CI has no account and no captures.
+# The project's own CI (`custom: [ci]` in .github/personal-rules.yml), tiered as personal-rules
+# describes: clippy and the tests for the Rust workspace, and a debug build of the Android app.
+# Live and real-capture tests skip themselves, since CI has no account and no captures.
 #
-# A change that touches only documentation (Markdown files, docs/, changelog/, .gitignore) skips
-# the build jobs, and so does a release commit that changes only the version numbers and the
-# changelog. The workflow still starts, so the required checks report as skipped, which GitHub counts as
-# passed; with paths-ignore they would never report and the pull request could not merge.
+# - A pull request runs Linux, plus the Android app when its folder or the shared code changed,
+#   plus Windows or macOS when code only that platform compiles changed.
+# - A push to master, the merge queue, a release tag (the release calls this workflow), a change to
+#   a workflow, the toolchain or Cargo.lock, and the label ci:full run every platform.
+# - A change to documentation only, or a release's version change, builds nothing. The workflow
+#   still starts and every job reports, skipped, which counts as passed; `CI result` is the only
+#   required check.
 name: CI
-# A pull request run shows the pull request's number after its title. Other runs evaluate to an
-# empty name, so GitHub keeps its default title (the commit message for a push).
-run-name: ${{ github.event_name == 'pull_request' && format('{0} (#{1})', github.event.pull_request.title, github.event.pull_request.number) || '' }}
+
+# Pull request runs are titled "PR #<number>: <title>"; an empty run-name keeps GitHub's default.
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+  || '' }}
 
 on:
   push:
     branches: [master]
+  # labeled/unlabeled: the label ci:full runs every platform; adding or removing it re-runs CI.
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  # The merge queue's runs, when the repository turns the queue on; they run every platform.
+  merge_group:
+  # The release runs this workflow on the tag, with every platform, before it publishes.
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run; every other run has a group of its own, because
+# a group keeps one waiting run and cancels the rest, and the full runs on master must all finish.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # What changed: docs, a version change or code; main code, the Android app, one platform's code;
+  # and whether to run every platform (`full`).
   changes:
-    name: Changed files
-    runs-on: ubuntu-latest
-    outputs:
-      code: ${{ steps.diff.outputs.code }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Anything besides documentation?
-        id: diff
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          # No usable base (a new branch, or history rewritten): build everything.
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          code=$(git diff --name-only "$BASE...HEAD" | grep -v -E '\.md$|^docs/|^changelog/|^\.gitignore$' || true)
-          if [ -z "$code" ]; then
-            echo "Only documentation changed; skipping the build jobs."
-            echo "code=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # A release commit raises the version and merges the changelog. Master already passed
-          # the checks, and the release workflow builds everything again from the tag, so it skips
-          # the build jobs too. It counts as one when it touches only the version's files, every
-          # changed line stays the same once its version numbers are blanked out, and every removed
-          # version is the workspace's old version and every added one its new version. The last
-          # rule keeps a dependency upgrade, such as 1.0.200 to 1.0.201, from passing as a release.
-          release_files='^(Cargo\.toml|Cargo\.lock|apps/dreame-android/app/build\.gradle\.kts)$'
-          semver='[0-9]+\.[0-9]+\.[0-9]+'
-          workspace_version() {
-            git show "$1:Cargo.toml" | sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"/\1/p'
-          }
-          if ! grep -q -v -E "$release_files" <<< "$code"; then
-            old_version=$(workspace_version "$BASE")
-            new_version=$(workspace_version HEAD)
-            changed=$(git diff -U0 "$BASE...HEAD" -- $code | grep -E '^[-+]' | grep -v -E '^(\+\+\+|---) ' || true)
-            removed=$(grep '^-' <<< "$changed" | cut -c2- || true)
-            added=$(grep '^+' <<< "$changed" | cut -c2- || true)
-            old=$(grep -o -E "$semver" <<< "$removed" | sort -u || true)
-            new=$(grep -o -E "$semver" <<< "$added" | sort -u || true)
-            if [ -n "$old_version" ] && [ -n "$new_version" ] && [ "$old_version" != "$new_version" ] \
-              && [ "$old" = "$old_version" ] && [ "$new" = "$new_version" ] \
-              && [ "$(sed -E "s/$semver/V/g" <<< "$removed" | sort)" = "$(sed -E "s/$semver/V/g" <<< "$added" | sort)" ]; then
-              echo "Only the version and the documentation changed; skipping the build jobs."
-              echo "code=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          fi
-
-          echo "Changed outside the documentation:"
-          echo "$code"
-          echo "code=true" >> "$GITHUB_OUTPUT"
-
-      - name: Changelog fragments
-        run: bash scripts/changelog.sh check
+    uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.12.0
+    with:
+      version-files: Cargo.toml
+      # Never built by CI: the developer tasks, the lab Android app, the desktop packaging scripts
+      # (the release runs them) and the changelog script (the release and the tasks run it).
+      ignore: Taskfile.yml tools/dreame-lab-android/ apps/dreame-desktop/packaging/ scripts/changelog.sh
+      components: |
+        android: apps/dreame-android
+      # Code only some platforms compile. Linux, the quick tier, needs no line.
+      platforms: |
+        windows: crates/dreame/src/platform/other.rs
+        macos: crates/dreame/src/platform/unix.rs
+        android: crates/dreame/src/platform/unix.rs
 
   rust:
     name: Rust (clippy and tests)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: needs.changes.outputs.main == 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+      # The toolchain and components pinned in rust-toolchain.toml.
+      - name: Rust toolchain
+        run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@v2
 
@@ -112,10 +82,55 @@ jobs:
       - name: Tests
         run: cargo test --workspace
 
+  # The desktop platforms the release builds besides Linux: on full runs, or when code only that
+  # platform compiles changed.
+  windows:
+    name: Windows (clippy and tests)
+    needs: changes
+    if: >-
+      needs.changes.outputs.main == 'true'
+      && (needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.platforms), 'windows'))
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace
+
+  macos:
+    name: macOS (clippy and tests)
+    needs: changes
+    if: >-
+      needs.changes.outputs.main == 'true'
+      && (needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.platforms), 'macos'))
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace
+
+  # The Android component: when its folder or the code it shares changed.
   android:
     name: Android (debug build)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: needs.changes.outputs.shared == 'true' || contains(fromJSON(needs.changes.outputs.components), 'android')
     runs-on: ubuntu-latest
     env:
       # The NDK the local builds use (task android:libs).
@@ -123,9 +138,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,x86_64-linux-android
+      # The toolchain pinned in rust-toolchain.toml, with the Android targets.
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-linux-android x86_64-linux-android
 
       - uses: Swatinem/rust-cache@v2
 
@@ -154,3 +171,26 @@ jobs:
       - name: Debug APK
         working-directory: apps/dreame-android
         run: bash ./gradlew --no-daemon assembleDebug
+
+  # Fragments in changelog.d/: names and content, and no direct edit of CHANGELOG.md.
+  changelog:
+    needs: changes
+    if: github.event_name == 'pull_request'
+    uses: RangelReale/personal-ai-rules/.github/workflows/changelog-check.yml@v0.12.0
+
+  # The only check branch protection requires. Skipped jobs pass, so jobs can be added without
+  # touching the protection: list every other job in needs.
+  ci-result:
+    name: CI result
+    needs: [changes, rust, windows, macos, android, changelog]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done

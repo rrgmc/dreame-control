@@ -22,6 +22,15 @@ pub mod shapes;
 pub mod watch;
 pub mod settings;
 
+// Code only some platforms compile, one file per platform with the same API, so CI's `platforms`
+// rules can tell which platform a change affects.
+#[cfg(unix)]
+#[path = "platform/unix.rs"]
+mod platform;
+#[cfg(not(unix))]
+#[path = "platform/other.rs"]
+mod platform;
+
 pub use cloud::CloudRobot;
 pub use robot::{Event, Events, Robot};
 pub use session::Session;

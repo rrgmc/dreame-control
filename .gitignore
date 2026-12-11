@@ -5,3 +5,6 @@ CLAUDE.local.md
 __pycache__/
 *.pyc
 dist/
+
+# personal-rules: worktrees and machine-local notes never get committed.
+.claude/settings.local.json

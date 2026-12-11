@@ -6,7 +6,7 @@ This page explains how to build the desktop app and the Android app from source.
 
 | Tool | For | Notes |
 |---|---|---|
-| [Rust](https://rustup.rs) | Everything | Version 1.80 or newer |
+| [Rust](https://rustup.rs) | Everything | rustup installs the pinned version (`rust-toolchain.toml`) on first use |
 | [go-task](https://taskfile.dev) | The `task` commands | Optional: each task is a plain command in `Taskfile.yml` |
 | Linux build libraries | The desktop app on Linux | See below |
 | Android SDK and NDK 28.2.13676358 | The Android app | Android Studio installs both |

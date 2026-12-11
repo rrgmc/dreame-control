@@ -69,8 +69,7 @@ impl TokenStore for FileTokenStore {
         let mut opts = std::fs::OpenOptions::new();
         opts.write(true).create(true).truncate(true);
         // The file holds a refresh token: readable by the owner only, where the system has modes.
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut opts, 0o600);
+        crate::platform::owner_only(&mut opts);
         if let Ok(mut f) = opts.open(&self.0) {
             use std::io::Write;
             let _ = f.write_all(text.as_bytes());
