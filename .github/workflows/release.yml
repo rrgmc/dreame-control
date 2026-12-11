@@ -195,15 +195,8 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Version from the tag
-        # versionCode must grow with each release: 1.2.3 becomes 10203.
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          IFS=. read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
-          {
-            echo "VERSION=$VERSION"
-            echo "DREAME_VERSION_NAME=$VERSION"
-            echo "DREAME_VERSION_CODE=$(( ${MAJOR:-0} * 10000 + ${MINOR:-0} * 100 + ${PATCH:-0} ))"
-          } >> "$GITHUB_ENV"
+        # Gradle takes it as -PappVersion and derives versionCode from it.
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
       - name: Signing key
         # A release must be signed with the release key, so a missing secret stops the job
@@ -233,7 +226,7 @@ jobs:
           DREAME_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           DREAME_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          bash ./gradlew --no-daemon assembleRelease
+          bash ./gradlew --no-daemon assembleRelease -PappVersion="$VERSION"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/dreame-control-$VERSION.apk"
 

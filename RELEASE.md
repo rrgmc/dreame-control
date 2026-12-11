@@ -6,7 +6,7 @@ A release raises the version, merges the changelog, and tags the merged commit. 
 
 On a `release/X.Y.Z` branch, in one commit:
 
-1. Raise `[workspace.package] version` in `Cargo.toml` and the local default version in `apps/dreame-android/app/build.gradle.kts`. Run `cargo check` to update `Cargo.lock`.
+1. Raise `[workspace.package] version` in `Cargo.toml`. Run `cargo check` to update `Cargo.lock`. The Android app takes its version from the tag in the release, and from `Cargo.toml` in a local build.
 2. Merge the changelog fragments:
 
    ```sh
