@@ -12,6 +12,17 @@ Dreame Control, an open replacement for the Dreamehome app: a Rust library for D
 - `master` is protected: changes reach it only through a pull request that passes CI. When the user asks to merge a worktree's branch, push the branch, open a PR, and merge it once the checks pass. Do not merge into `master` locally.
 - Untracked files that the work needs (`local/env`, `local/refs/`, `local/out/`) live only in the main checkout. Read them from there with an absolute path. Do not copy them into a worktree, and never commit them.
 
+## Commands
+
+`task --list` shows every task. The ones a change needs:
+
+- `task check`: clippy and the offline tests, what CI runs on Linux. Run it before each commit.
+- `task build`: build the workspace.
+- `task app`: run Dreame Control for desktop.
+- `task android`: build the Rust library, its Kotlin bindings and the Android debug APK.
+- `task test:fixtures` / `task test:live`: the tests on real captures / against the real cloud (read-only).
+- `task changelog:check`: check the changelog fragments.
+
 ## Layout
 
 | Path | Content |
