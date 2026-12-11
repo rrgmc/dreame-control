@@ -51,5 +51,6 @@ Dreame Control, an open replacement for the Dreamehome app: a Rust library for D
 - Credentials come from `local/env` (`DREAME_USER_EMAIL`, `DREAME_PASSWORD`, `DREAME_REGION`, `DREAME_IP`). Never print or commit them, or the device id, account id, serial, MAC, IP or room names.
 - Live tests run only with `DREAME_LIVE=1`. Tests on real captures run only when `DREAME_FIXTURES` points at `local/out/`.
 - Do not cite or copy tasshack's paid card code (see docs/research/sources.md).
-- A change that users notice adds a fragment to `changelog/unreleased/` (see [changelog/README.md](changelog/README.md)). Do not edit `CHANGELOG.md` directly; a release merges the fragments into it (see [RELEASE.md](RELEASE.md)).
+- Code that only some platforms compile goes in a file of its own, such as `crates/dreame/src/platform/<platform>.rs`, selected by one `#[cfg] #[path] mod` line, and on its line under `platforms:` in `.github/workflows/ci.yml`, so CI runs that platform when it changes.
+- A change that users notice adds a fragment `changelog.d/<branch>.<type>.md` (see [changelog.d/README.md](changelog.d/README.md)). Do not edit `CHANGELOG.md` directly; a release merges the fragments into it (see [RELEASE.md](RELEASE.md)).
 - `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` (`task check`) must pass before each commit. The CI workflow runs the same checks on every push to `master` and every pull request.
