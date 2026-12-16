@@ -38,7 +38,7 @@ permissions:
 jobs:
   # The tag: vX.Y.Z or vX.Y.Z-<prerelease>, on master, and the version in Cargo.toml.
   check:
-    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.15.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.16.0
     with:
       version-files: Cargo.toml
 
@@ -263,19 +263,21 @@ jobs:
 
   # Publishes the release with the files of the build jobs (artifacts named release-*), a
   # SHA256SUMS.txt and update.json, which the apps read from releases/latest/download/update.json to
-  # tell their users about a new version. The notes are the version's section of CHANGELOG.md; a
-  # prerelease, which has none, gets GitHub's generated notes.
+  # tell their users about a new version. The notes are the version's section of CHANGELOG.md,
+  # followed by GitHub's list of the merged pull requests; a prerelease, which has no section, gets
+  # the list only.
   release:
     name: Publish the release
     needs: [check, build, android, ci]
     permissions:
       contents: write
-    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.15.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.16.0
     with:
       tag: ${{ needs.check.outputs.tag }}
       version: ${{ needs.check.outputs.version }}
       prerelease: ${{ needs.check.outputs.prerelease }}
       title: Dreame Control ${{ needs.check.outputs.tag }}
+      generated-notes: append
       update-manifest: true
       # One download per platform: the installers, not the archives beside them.
       update-assets: |

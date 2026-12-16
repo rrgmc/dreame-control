@@ -42,7 +42,7 @@ jobs:
   # What changed: docs, a version change or code; main code, the Android app, one platform's code;
   # and whether to run every platform (`full`).
   changes:
-    uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.15.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.16.0
     with:
       version-files: Cargo.toml
       # Never built by CI: the developer tasks, the lab Android app, the desktop packaging scripts
@@ -176,7 +176,7 @@ jobs:
   changelog:
     needs: changes
     if: github.event_name == 'pull_request'
-    uses: RangelReale/personal-ai-rules/.github/workflows/changelog-check.yml@v0.15.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/changelog-check.yml@v0.16.0
 
   # The only check branch protection requires. Skipped jobs pass, so jobs can be added without
   # touching the protection: list every other job in needs.
