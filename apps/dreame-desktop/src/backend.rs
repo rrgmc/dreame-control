@@ -61,6 +61,8 @@ pub enum Msg {
     Obstacles(Result<Vec<dreame_map::obstacle::Obstacle>, String>),
     /// The photo of obstacle `index`, as JPEG bytes.
     Photo { index: usize, result: Result<Vec<u8>, String> },
+    /// The newest release's `update.json`; `None` when the check failed.
+    UpdateManifest(Option<String>),
 }
 
 /// The saved map and the path of the current or last job.
@@ -113,6 +115,21 @@ impl Backend {
 
     fn config(&self) -> CloudConfig {
         CloudConfig::default().with_token_store(Arc::new(dreame::session::FileTokenStore::new(&self.paths.session)))
+    }
+
+    /// Reads the newest release's `update.json`. A failure is only logged: the next check is a
+    /// day later.
+    pub fn check_update(&self) {
+        let log = self.paths.log.clone();
+        self.run(async move {
+            match dreame::update::fetch_manifest().await {
+                Ok(text) => Msg::UpdateManifest(Some(text)),
+                Err(e) => {
+                    crate::config::log_line(&log, &format!("Update check failed: {e:#}"));
+                    Msg::UpdateManifest(None)
+                }
+            }
+        });
     }
 
     /// Resumes the saved session, if there is one.

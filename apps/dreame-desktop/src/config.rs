@@ -82,6 +82,19 @@ pub struct Prefs {
     /// The language as a tag such as `pt-BR`; `None` follows the system.
     #[serde(default)]
     pub language: Option<String>,
+    /// Check once a day whether a newer version is out.
+    #[serde(default = "yes")]
+    pub updates: bool,
+    /// When the last update check started, in seconds since 1970.
+    #[serde(default)]
+    pub update_checked: Option<u64>,
+    /// The `update.json` the last check read, so a newer version found is still shown after a
+    /// restart.
+    #[serde(default)]
+    pub update_manifest: Option<String>,
+    /// The newer version the user closed the notice of; it is not shown again.
+    #[serde(default)]
+    pub update_dismissed: Option<String>,
 }
 
 fn yes() -> bool {
@@ -90,7 +103,18 @@ fn yes() -> bool {
 
 impl Default for Prefs {
     fn default() -> Self {
-        Self { email: None, region: None, device: None, advanced: false, notify: true, language: None }
+        Self {
+            email: None,
+            region: None,
+            device: None,
+            advanced: false,
+            notify: true,
+            language: None,
+            updates: true,
+            update_checked: None,
+            update_manifest: None,
+            update_dismissed: None,
+        }
     }
 }
 
@@ -137,6 +161,10 @@ mod tests {
             advanced: true,
             notify: false,
             language: Some("pt-BR".into()),
+            updates: false,
+            update_checked: Some(1),
+            update_manifest: Some("{}".into()),
+            update_dismissed: Some("1.9.0".into()),
         };
         p.save(&paths);
         assert_eq!(Prefs::load(&paths), p);
@@ -148,6 +176,7 @@ mod tests {
         let old = r#"{"email":"a@b.c","region":null,"device":null,"advanced":false,"notify":true}"#;
         let p: Prefs = serde_json::from_str(old).unwrap();
         assert_eq!(p.language, None);
+        assert!(p.updates, "the update check is on unless turned off");
         assert_eq!(p.email.as_deref(), Some("a@b.c"));
     }
 }

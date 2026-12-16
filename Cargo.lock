@@ -1231,6 +1231,7 @@ dependencies = [
  "dreame-map",
  "dreame-model",
  "dreame-mqtt",
+ "reqwest",
  "serde_json",
  "tokio",
 ]
