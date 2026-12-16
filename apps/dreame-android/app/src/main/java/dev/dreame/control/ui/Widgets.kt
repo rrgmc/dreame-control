@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -144,6 +146,9 @@ fun AppSettingsDialog(dreame: Dreame, onClose: () -> Unit) {
         dreame.prefs.notify = granted
     }
     var signOut by remember { mutableStateOf(false) }
+    var updates by remember { mutableStateOf(dreame.prefs.updates) }
+    val update by dreame.update.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.app_settings)) },
@@ -160,6 +165,18 @@ fun AppSettingsDialog(dreame: Dreame, onClose: () -> Unit) {
                         notify = on
                         dreame.prefs.notify = on
                     }
+                }
+                SwitchRow(
+                    stringResource(R.string.update_check),
+                    stringResource(R.string.update_check_hint, dreame.version),
+                    updates,
+                ) { on ->
+                    updates = on
+                    dreame.prefs.updates = on
+                    if (on) dreame.checkUpdate()
+                }
+                update?.let { u ->
+                    TextButton(onClick = { uri.openUri(u.download) }) { Text(stringResource(R.string.update_download_version, u.version)) }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 if (dreame.devices.size > 1) {

@@ -228,6 +228,40 @@ impl From<Setting> for SettingEntry {
     }
 }
 
+/// A version of the app newer than the one running (see `dreame::update`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AppUpdate {
+    /// The version, such as `1.9.0`.
+    pub version: String,
+    /// What changed, as plain text; empty when the release has no notes of its own.
+    pub notes: String,
+    /// The release page.
+    pub page: String,
+    /// The APK, or the release page when the release has none.
+    pub download: String,
+}
+
+/// Fetches the newest release's `update.json`, as text, for [`newer_version`]. The app keeps the
+/// text, so a newer version found is still known after a restart.
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn fetch_update_manifest() -> Result<String> {
+    Ok(dreame::update::fetch_manifest().await?)
+}
+
+/// The version `manifest` (an `update.json`) offers over `current`, the app's own version; `None`
+/// when it is not newer or the text does not parse.
+#[uniffi::export]
+pub fn newer_version(manifest: String, current: String) -> Option<AppUpdate> {
+    dreame::update::newer(&manifest, &current).map(|u| AppUpdate { version: u.version, notes: u.notes, page: u.page, download: u.download })
+}
+
+/// Whether an update check is due: at most once a day. `last_checked` and `now` are in seconds
+/// since 1970.
+#[uniffi::export]
+pub fn update_check_due(last_checked: Option<u64>, now: u64) -> bool {
+    dreame::update::due(last_checked, now)
+}
+
 /// A logged-in Dreamehome account.
 #[derive(uniffi::Object)]
 pub struct Account {
