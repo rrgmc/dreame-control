@@ -428,3 +428,12 @@
 "Restore" = "Restaurar"
 "backing up the map on the robot" = "fazendo backup do mapa no robô"
 "the robot is busy ({state}); back up when it is idle" = "o robô está ocupado ({state}); faça o backup quando ele estiver parado"
+
+# Update check
+"Dreame Control {version} is out" = "O Dreame Control {version} foi lançado"
+"You have version {version}." = "Você tem a versão {version}."
+"Download" = "Baixar"
+"Later" = "Depois"
+"Check for updates" = "Procurar atualizações"
+"Once a day, ask GitHub whether a version newer than {version} is out." = "Uma vez por dia, perguntar ao GitHub se saiu uma versão mais nova que a {version}."
+"Download version {version}" = "Baixar a versão {version}"

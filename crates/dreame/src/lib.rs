@@ -21,6 +21,7 @@ pub mod session;
 pub mod shapes;
 pub mod watch;
 pub mod settings;
+pub mod update;
 
 // Code only some platforms compile, one file per platform with the same API, so CI's `platforms`
 // rules can tell which platform a change affects.

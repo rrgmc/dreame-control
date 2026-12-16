@@ -169,11 +169,66 @@ struct App {
     /// Kept for "Switch robot".
     client: Option<Arc<CloudClient>>,
     devices: Vec<DeviceInfo>,
+    /// A newer version than this one, from the last update check.
+    update: Option<dreame::update::Update>,
 }
 
 impl App {
     fn new(backend: Backend, prefs: Prefs) -> Self {
-        Self { backend, prefs, screen: Screen::Starting, client: None, devices: Vec::new() }
+        let mut app = Self { backend, prefs, screen: Screen::Starting, client: None, devices: Vec::new(), update: None };
+        app.read_update();
+        app
+    }
+
+    /// Finds a newer version in the `update.json` kept from the last check.
+    fn read_update(&mut self) {
+        let current = env!("CARGO_PKG_VERSION");
+        self.update = self.prefs.update_manifest.as_deref().and_then(|m| dreame::update::newer(m, current));
+    }
+
+    /// Starts an update check when one is due: at most once a day, and never when turned off.
+    fn check_update(&mut self) {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        if self.prefs.updates && dreame::update::due(self.prefs.update_checked, now) {
+            self.prefs.update_checked = Some(now);
+            self.prefs.save(self.backend.paths());
+            self.backend.check_update();
+        }
+    }
+
+    /// The notice of a newer version, until the user downloads it or closes the notice.
+    fn update_dialog(&mut self, ui: &mut egui::Ui) {
+        let Some(u) = self.update.clone() else { return };
+        if self.prefs.update_dismissed.as_deref() == Some(u.version.as_str()) {
+            return;
+        }
+        let mut close = false;
+        let modal = egui::Modal::new(egui::Id::unique("update")).show(ui.ctx(), |ui| {
+            ui.set_width(420.0);
+            ui.label(egui::RichText::new(trf("Dreame Control {version} is out", &[("version", &u.version)])).size(17.0).strong());
+            ui.add_space(4.0);
+            ui.label(trf("You have version {version}.", &[("version", &env!("CARGO_PKG_VERSION"))]));
+            if !u.notes.is_empty() {
+                ui.add_space(8.0);
+                egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
+                    ui.label(&u.notes);
+                });
+            }
+            ui.add_space(12.0);
+            ui.horizontal(|ui| {
+                if ui.add(egui::Button::new(egui::RichText::new(tr("Download")).color(egui::Color32::WHITE)).fill(ACCENT)).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(&u.download));
+                    close = true;
+                }
+                if ui.button(tr("Later")).clicked() {
+                    close = true;
+                }
+            });
+        });
+        if close || modal.should_close() {
+            self.prefs.update_dismissed = Some(u.version.clone());
+            self.prefs.save(self.backend.paths());
+        }
     }
 
     fn login_screen(&self, error: Option<String>) -> Screen {
@@ -222,6 +277,13 @@ impl App {
                     }
                 }
             }
+            Msg::UpdateManifest(text) => {
+                if let Some(text) = text {
+                    self.prefs.update_manifest = Some(text);
+                    self.prefs.save(self.backend.paths());
+                    self.read_update();
+                }
+            }
             Msg::ConnectFailed(e) => {
                 self.screen = Screen::Failed { message: trf("Could not reach the robot.\n\n{error}", &[("error", &e)]) };
             }
@@ -248,6 +310,7 @@ impl eframe::App for App {
         while let Some(m) = self.backend.poll() {
             self.handle(m);
         }
+        self.check_update();
         let mut next: Option<Screen> = None;
         match &mut self.screen {
             Screen::Starting => centered(ui, |ui| {
@@ -308,34 +371,40 @@ impl eframe::App for App {
                     next = Some(self.login_screen(None));
                 }
             }
-            Screen::Home(h) => match h.ui(ui, &self.backend) {
-                home::Exit::Stay => {}
-                home::Exit::SignOut => {
-                    self.backend.sign_out();
-                    self.prefs.device = None;
-                    self.prefs.save(self.backend.paths());
-                    next = Some(self.login_screen(None));
-                }
-                home::Exit::Prefs { advanced, notify, language } => {
-                    self.prefs.advanced = advanced;
-                    self.prefs.notify = notify;
-                    if language != self.prefs.language {
-                        self.prefs.language = language;
-                        apply_language(self.prefs.language.as_deref());
+            Screen::Home(h) => {
+                h.update = self.update.clone();
+                let exit = h.ui(ui, &self.backend);
+                match exit {
+                    home::Exit::Stay => {}
+                    home::Exit::SignOut => {
+                        self.backend.sign_out();
+                        self.prefs.device = None;
+                        self.prefs.save(self.backend.paths());
+                        next = Some(self.login_screen(None));
                     }
-                    self.prefs.save(self.backend.paths());
-                }
-                home::Exit::SwitchRobot => {
-                    self.backend.stop_live();
-                    if let Some(c) = self.client.clone() {
-                        next = Some(Screen::Devices { client: c, devices: self.devices.clone() });
+                    home::Exit::Prefs { advanced, notify, updates, language } => {
+                        self.prefs.advanced = advanced;
+                        self.prefs.notify = notify;
+                        self.prefs.updates = updates;
+                        if language != self.prefs.language {
+                            self.prefs.language = language;
+                            apply_language(self.prefs.language.as_deref());
+                        }
+                        self.prefs.save(self.backend.paths());
+                    }
+                    home::Exit::SwitchRobot => {
+                        self.backend.stop_live();
+                        if let Some(c) = self.client.clone() {
+                            next = Some(Screen::Devices { client: c, devices: self.devices.clone() });
+                        }
                     }
                 }
-            },
+            }
         }
         if let Some(s) = next {
             self.screen = s;
         }
+        self.update_dialog(ui);
     }
 }
 

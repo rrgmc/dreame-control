@@ -307,4 +307,13 @@
     <string name="rename_title">Rename %1$s</string>
     <string name="name_new_room">Name the new room</string>
     <string name="room_name">Room name</string>
+
+    <!-- Update check -->
+    <string name="update_title">Dreame Control %1$s is out</string>
+    <string name="update_current">You have version %1$s.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_check_hint">Once a day, ask GitHub whether a version newer than %1$s is out.</string>
+    <string name="update_download_version">Download version %1$s</string>
 </resources>

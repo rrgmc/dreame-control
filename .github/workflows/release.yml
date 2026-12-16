@@ -6,6 +6,7 @@
 # The tag must be vX.Y.Z (or vX.Y.Z-rc.N, published as a prerelease), on master, and match the
 # version in Cargo.toml. The release notes are the version's section of CHANGELOG.md; the workflow
 # stops at once when the section is missing (a prerelease has no section: its notes are generated).
+# The release also carries update.json, from which the apps learn that a newer version is out.
 # The full CI runs on the tag, every platform, and the release is published only when it passes.
 # See RELEASE.md.
 #
@@ -37,7 +38,7 @@ permissions:
 jobs:
   # The tag: vX.Y.Z or vX.Y.Z-<prerelease>, on master, and the version in Cargo.toml.
   check:
-    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.12.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.15.0
     with:
       version-files: Cargo.toml
 
@@ -170,7 +171,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: dreame-control-${{ matrix.name }}
+          name: release-${{ matrix.name }}
           path: dist/*
           if-no-files-found: error
 
@@ -251,7 +252,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: dreame-control-android
+          name: release-android
           path: dist/*
           if-no-files-found: error
 
@@ -260,40 +261,25 @@ jobs:
     needs: check
     uses: ./.github/workflows/ci.yml
 
+  # Publishes the release with the files of the build jobs (artifacts named release-*), a
+  # SHA256SUMS.txt and update.json, which the apps read from releases/latest/download/update.json to
+  # tell their users about a new version. The notes are the version's section of CHANGELOG.md; a
+  # prerelease, which has none, gets GitHub's generated notes.
   release:
     name: Publish the release
     needs: [check, build, android, ci]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-
-      # The notes are the version's section of CHANGELOG.md, followed by GitHub's list of the
-      # merged pull requests. The changelog job has already checked that the section exists. A
-      # prerelease has only GitHub's list.
-      - name: Release notes from the changelog
-        env:
-          PRERELEASE: ${{ needs.check.outputs.prerelease }}
-        run: |
-          if [ "$PRERELEASE" = true ]; then
-            : > "$RUNNER_TEMP/notes.md"
-          else
-            bash scripts/changelog.sh notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
-          fi
-
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PRERELEASE: ${{ needs.check.outputs.prerelease }}
-        run: |
-          prerelease=()
-          if [ "$PRERELEASE" = true ]; then prerelease=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" dist/* "${prerelease[@]}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Dreame Control $GITHUB_REF_NAME" \
-            --notes-file "$RUNNER_TEMP/notes.md" \
-            --generate-notes
+    permissions:
+      contents: write
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.15.0
+    with:
+      tag: ${{ needs.check.outputs.tag }}
+      version: ${{ needs.check.outputs.version }}
+      prerelease: ${{ needs.check.outputs.prerelease }}
+      title: Dreame Control ${{ needs.check.outputs.tag }}
+      update-manifest: true
+      # One download per platform: the installers, not the archives beside them.
+      update-assets: |
+        android dreame-control-*.apk
+        linux-x86_64 DreameControl-*-linux-x86_64.AppImage
+        macos-aarch64 DreameControl-*-macos-arm64.dmg
+        windows-x86_64 DreameControl-*-windows-x64-setup.exe

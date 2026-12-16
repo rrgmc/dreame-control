@@ -46,9 +46,9 @@ pub enum Exit {
     Stay,
     SignOut,
     SwitchRobot,
-    /// The app settings changed: advanced editing, notifications, language (a tag, or `None`
-    /// to follow the system).
-    Prefs { advanced: bool, notify: bool, language: Option<String> },
+    /// The app settings changed: advanced editing, notifications, the update check, language (a
+    /// tag, or `None` to follow the system).
+    Prefs { advanced: bool, notify: bool, updates: bool, language: Option<String> },
 }
 
 /// A page other than the map.
@@ -101,6 +101,10 @@ pub struct Home {
     settings_open: bool,
     /// The language chosen in the settings; `None` follows the system.
     language: Option<String>,
+    /// Check once a day whether a newer version is out.
+    updates: bool,
+    /// A newer version than this one, which the settings offer to download.
+    pub update: Option<dreame::update::Update>,
 }
 
 impl Home {
@@ -139,6 +143,8 @@ impl Home {
             focused: true,
             settings_open: false,
             language: prefs.language.clone(),
+            updates: prefs.updates,
+            update: None,
         }
     }
 
@@ -507,8 +513,8 @@ impl Home {
             self.ask_dialog(ui, backend, ask);
         }
         if self.settings_open {
-            if let Some((advanced, notify, language)) = self.settings_dialog(ui) {
-                exit = Exit::Prefs { advanced, notify, language };
+            if let Some((advanced, notify, updates, language)) = self.settings_dialog(ui) {
+                exit = Exit::Prefs { advanced, notify, updates, language };
             }
         }
         exit
@@ -815,8 +821,8 @@ impl Home {
     }
 
     /// The settings dialog. Returns the settings when one of them changes.
-    fn settings_dialog(&mut self, ui: &mut egui::Ui) -> Option<(bool, bool, Option<String>)> {
-        let before = (self.advanced, self.notify, self.language.clone());
+    fn settings_dialog(&mut self, ui: &mut egui::Ui) -> Option<(bool, bool, bool, Option<String>)> {
+        let before = (self.advanced, self.notify, self.updates, self.language.clone());
         let modal = egui::Modal::new(egui::Id::unique("settings")).show(ui.ctx(), |ui| {
             ui.set_width(380.0);
             ui.label(RichText::new(tr("Settings")).size(17.0).strong());
@@ -846,6 +852,19 @@ impl Home {
                 .small()
                 .weak(),
             );
+            ui.add_space(8.0);
+            ui.checkbox(&mut self.updates, tr("Check for updates"));
+            ui.label(
+                RichText::new(trf(
+                    "Once a day, ask GitHub whether a version newer than {version} is out.",
+                    &[("version", &env!("CARGO_PKG_VERSION"))],
+                ))
+                .small()
+                .weak(),
+            );
+            if let Some(u) = &self.update {
+                ui.hyperlink_to(trf("Download version {version}", &[("version", &u.version)]), &u.download);
+            }
             ui.add_space(12.0);
             if ui.button(tr("Close")).clicked() {
                 self.settings_open = false;
@@ -854,7 +873,7 @@ impl Home {
         if modal.should_close() {
             self.settings_open = false;
         }
-        let now = (self.advanced, self.notify, self.language.clone());
+        let now = (self.advanced, self.notify, self.updates, self.language.clone());
         (now != before).then_some(now)
     }
 

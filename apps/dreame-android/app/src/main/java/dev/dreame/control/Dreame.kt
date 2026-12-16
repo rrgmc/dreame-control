@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import uniffi.dreame_ffi.Account
+import uniffi.dreame_ffi.AppUpdate
 import uniffi.dreame_ffi.CellPose
 import uniffi.dreame_ffi.Device
 import uniffi.dreame_ffi.DreameException
@@ -23,8 +24,11 @@ import uniffi.dreame_ffi.LiveFrame
 import uniffi.dreame_ffi.Notice
 import uniffi.dreame_ffi.PathStep
 import uniffi.dreame_ffi.RoomInfo
+import uniffi.dreame_ffi.fetchUpdateManifest
 import uniffi.dreame_ffi.login
+import uniffi.dreame_ffi.newerVersion
 import uniffi.dreame_ffi.resume
+import uniffi.dreame_ffi.updateCheckDue
 import java.io.File
 
 /** The screen the app shows. */
@@ -88,6 +92,12 @@ class Dreame(private val context: Context) {
     val features: StateFlow<Features> = _features
     private val _name = MutableStateFlow("")
     val name: StateFlow<String> = _name
+    /** A newer version than this one, from the last update check. */
+    private val _update = MutableStateFlow<AppUpdate?>(null)
+    val update: StateFlow<AppUpdate?> = _update
+    /** The newer version to tell the user about, until they close the notice. */
+    private val _updateNotice = MutableStateFlow<AppUpdate?>(null)
+    val updateNotice: StateFlow<AppUpdate?> = _updateNotice
 
     private var account: Account? = null
     var robot: HomeRobot? = null
@@ -106,6 +116,8 @@ class Dreame(private val context: Context) {
     fun start() {
         if (started) return
         started = true
+        readUpdate()
+        checkUpdate()
         if (!File(sessionFile).isFile) {
             _screen.value = Screen.Login(null)
             return
@@ -271,6 +283,7 @@ class Dreame(private val context: Context) {
     /** An activity came on screen. */
     fun onForeground() {
         foreground = true
+        checkUpdate()
         if (_screen.value == Screen.Home) {
             follow()
             val s = _status.value
@@ -338,6 +351,40 @@ class Dreame(private val context: Context) {
                 _notes.tryEmit(Note(str(R.string.error_read_robot, e.text(context)), true))
             }
         }
+    }
+
+    /** This app's version, such as 1.8.0. */
+    val version: String =
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
+
+    /** Finds a newer version in the update.json kept from the last check. */
+    private fun readUpdate() {
+        val u = prefs.updateManifest?.let { newerVersion(it, version) }
+        _update.value = u
+        _updateNotice.value = u?.takeIf { it.version != prefs.updateDismissed }
+    }
+
+    /**
+     * Reads the newest release's update.json when a check is due: at most once a day, and never
+     * when turned off. A failed check stays silent; the next one is a day later.
+     */
+    fun checkUpdate() {
+        val now = System.currentTimeMillis() / 1000
+        if (!prefs.updates || !updateCheckDue(prefs.updateChecked?.toULong(), now.toULong())) return
+        prefs.updateChecked = now
+        scope.launch {
+            try {
+                prefs.updateManifest = fetchUpdateManifest()
+                readUpdate()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** The user closed the notice of [AppUpdate.version], or went to download it. */
+    fun dismissUpdate() {
+        prefs.updateDismissed = _updateNotice.value?.version
+        _updateNotice.value = null
     }
 
     private fun str(id: Int, vararg args: Any): String = context.getString(id, *args)

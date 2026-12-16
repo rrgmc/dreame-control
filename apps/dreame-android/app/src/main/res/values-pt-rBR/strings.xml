@@ -306,4 +306,13 @@
     <string name="rename_title">Renomear %1$s</string>
     <string name="name_new_room">Dê um nome ao novo cômodo</string>
     <string name="room_name">Nome do cômodo</string>
+
+    <!-- Update check -->
+    <string name="update_title">O Dreame Control %1$s foi lançado</string>
+    <string name="update_current">Você tem a versão %1$s.</string>
+    <string name="update_download">Baixar</string>
+    <string name="update_later">Depois</string>
+    <string name="update_check">Procurar atualizações</string>
+    <string name="update_check_hint">Uma vez por dia, perguntar ao GitHub se saiu uma versão mais nova que a %1$s.</string>
+    <string name="update_download_version">Baixar a versão %1$s</string>
 </resources>
