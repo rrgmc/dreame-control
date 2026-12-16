@@ -4,6 +4,12 @@ All notable changes to Dreame Control are listed in this file. The format follow
 
 Changes that are not released yet are in [changelog/unreleased/](changelog/unreleased/), one file per change. Each release merges them into a new section here. See [changelog/README.md](changelog/README.md).
 
+## [1.9.0] - 2026-12-16
+
+### Added
+
+- The desktop and Android apps tell you when a newer version is out: once a day they read the newest release's notes, and show what changed with a Download button. Turn it off under Settings, "Check for updates".
+
 ## [1.8.0] - 2026-12-07
 
 ### Fixed

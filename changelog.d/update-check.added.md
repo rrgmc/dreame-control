@@ -1,1 +1,0 @@
-- The desktop and Android apps tell you when a newer version is out: once a day they read the newest release's notes, and show what changed with a Download button. Turn it off under Settings, "Check for updates".
