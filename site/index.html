@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dreame Control: an open app for Dreame robot vacuums</title>
+<meta name="description" content="Dreame Control is an open replacement for the Dreamehome app. It controls Dreame robot vacuums from Windows, macOS, Linux and Android.">
+<link rel="canonical" href="https://rrgmc.github.io/dreame-control/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dreame Control">
+<meta property="og:description" content="An open replacement for the Dreamehome app, for Windows, macOS, Linux and Android.">
+<meta property="og:url" content="https://rrgmc.github.io/dreame-control/">
+<meta property="og:image" content="https://rrgmc.github.io/dreame-control/screenshots/desktop-home.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="hero">
+  <nav aria-label="Main">
+    <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">Dreame Control</a>
+    <span class="links">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="#developers">Developers</a>
+      <a href="https://github.com/rrgmc/dreame-control">GitHub</a>
+    </span>
+  </nav>
+  <div class="first">
+    <div class="pitch">
+      <h1>Run your Dreame robot from your computer or phone</h1>
+      <p>Dreame Control is an open replacement for the Dreamehome app. It works on Windows, macOS and Linux, and on Android phones.</p>
+      <p class="actions">
+        <a class="button" id="main-download" href="#download">Download</a>
+        <a class="button quiet" href="https://github.com/rrgmc/dreame-control">See the source</a>
+      </p>
+      <p class="small"><span id="version">Free, under the MIT licence.</span> In English and Brazilian Portuguese.</p>
+    </div>
+
+    <svg class="plan" viewBox="0 0 720 600" role="img" aria-label="Drawing of a home map: six rooms, with the robot cleaning the living room">
+      <g class="rooms">
+        <path class="yellow" d="M40 80H270V300H40z"/>
+        <path class="sky" d="M270 40H360V300H270z"/>
+        <path class="blue" d="M360 90H560V300H360z"/>
+        <path class="sky" d="M560 150H690V300H560z"/>
+        <path class="blue" d="M40 300H380V570H40z"/>
+        <path class="yellow" d="M380 300H690V480H600V530H380z"/>
+      </g>
+      <g class="furniture">
+        <path d="M62 112H172V232H62zM62 112H88V232H62zM410 112H530V152H410zM628 330H668V450H628z"/>
+      </g>
+      <g class="walls">
+        <path d="M40 80H270V40H360V90H560V150H690V480H600V530H380V570H40z"/>
+        <path d="M270 80V190M270 250V300H40M360 90V190M360 250V300H490M550 300H690M560 150V210M560 262V300M380 300V350M380 440V530"/>
+      </g>
+      <path class="nogo" d="M470 385H570V465H470z"/>
+      <path class="track" pathLength="1" d="M80 330H340V356H80V382H340V408H80V434H340V460H80V486H340"/>
+      <g class="dock"><rect x="345" y="533" width="24" height="24" rx="5"/><path d="M359 537l-7 9h5l-2 7 7-9h-5z"/></g>
+      <g class="labels">
+        <g transform="translate(206 262)"><rect x="-44" y="-15" width="88" height="30" rx="15"/><text>Bedroom</text></g>
+        <g transform="translate(315 130)"><rect x="-28" y="-15" width="56" height="30" rx="15"/><text>Hall</text></g>
+        <g transform="translate(460 220)"><rect x="-34" y="-15" width="68" height="30" rx="15"/><text>Office</text></g>
+        <g transform="translate(627 236)"><rect x="-31" y="-15" width="62" height="30" rx="15"/><text>Bath</text></g>
+        <g transform="translate(206 530)"><rect x="-54" y="-15" width="108" height="30" rx="15"/><text>Living room</text></g>
+        <g transform="translate(500 345)"><rect x="-39" y="-15" width="78" height="30" rx="15"/><text>Kitchen</text></g>
+      </g>
+      <g class="robot"><circle r="17"/><path d="M0 0H10"/><circle class="hub" r="4"/></g>
+    </svg>
+  </div>
+</header>
+
+<main id="main">
+  <section class="apps">
+    <div class="wrap">
+      <h2>The same controls on the desktop and on the phone</h2>
+      <p class="lead">The app opens on the live map of your home. Clean the whole home, pick rooms, or draw a zone, then set the suction, the water and the cleaning mode.</p>
+      <div class="pair">
+        <img class="window" src="screenshots/desktop-home.png" width="1102" height="812" alt="Dreame Control on Windows: the live map with the robot, and the cleaning controls under it">
+        <img class="phone" src="screenshots/android-home.png" width="540" height="1200" alt="Dreame Control on Android: the same map and the cleaning controls">
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features">
+    <div class="wrap">
+      <article>
+        <div>
+          <h2>Edit the map of your home</h2>
+          <p>Rename, divide and merge rooms. Add no-go zones, no-mop zones and virtual walls. The changes are saved on the robot.</p>
+        </div>
+        <img class="window" loading="lazy" src="screenshots/desktop-edit-map.png" width="1102" height="812" alt="The map editor, with tools for rooms, zones and virtual walls">
+      </article>
+      <article>
+        <div>
+          <h2>Give each room its own settings</h2>
+          <p>Choose the suction, water, passes and mode for each room, and the order in which the robot cleans them. Schedules can clean only the rooms you choose.</p>
+        </div>
+        <img class="window" loading="lazy" src="screenshots/desktop-rooms.png" width="1102" height="812" alt="Room settings: a row for each room with its order, suction, water, passes and mode">
+      </article>
+      <article>
+        <div>
+          <h2>See where the robot has been</h2>
+          <p>The history keeps the map and the path of each job. A notification tells you when a job ends or when the robot needs help.</p>
+        </div>
+        <img class="window" loading="lazy" src="screenshots/desktop-history.png" width="1102" height="812" alt="Cleaning history: a list of jobs, and the path of the selected one drawn on the map">
+      </article>
+      <article>
+        <div>
+          <h2>Look after the robot</h2>
+          <p>See how much life is left in the brushes, filters and pads. Change the robot's settings, set do-not-disturb hours and run the station's actions.</p>
+        </div>
+        <img class="window" loading="lazy" src="screenshots/desktop-robot.png" width="1102" height="812" alt="Robot settings and the remaining life of its parts">
+      </article>
+      <p class="note"><strong>Only on the desktop, for now:</strong> driving the robot by hand, and the photos of the obstacles and pets it recognised.</p>
+    </div>
+  </section>
+
+  <section id="download" class="download">
+    <div class="wrap">
+      <h2>Download</h2>
+      <p class="lead">Each link gets the newest version. Older ones are on the <a href="https://github.com/rrgmc/dreame-control/releases">releases page</a>.</p>
+      <ul class="systems">
+        <li data-os="windows">
+          <h3>Windows</h3>
+          <p>64-bit (x64). The installer needs no administrator rights.</p>
+          <a class="button" data-asset="-windows-x64-setup.exe" href="https://github.com/rrgmc/dreame-control/releases/latest">Installer</a>
+          <a data-asset="-windows-x64.zip" href="https://github.com/rrgmc/dreame-control/releases/latest">Zip, without installation</a>
+          <p class="small">SmartScreen warns you at the first start. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
+        </li>
+        <li data-os="macos">
+          <h3>macOS</h3>
+          <p>Apple silicon. Open the file and drag the app to Applications.</p>
+          <a class="button" data-asset="-macos-arm64.dmg" href="https://github.com/rrgmc/dreame-control/releases/latest">Disk image</a>
+          <p class="small">Signed and notarized by Apple, so it opens without a warning.</p>
+        </li>
+        <li data-os="linux">
+          <h3>Linux</h3>
+          <p>64-bit (x86_64). Make the AppImage executable, then run it.</p>
+          <a class="button" data-asset="-linux-x86_64.AppImage" href="https://github.com/rrgmc/dreame-control/releases/latest">AppImage</a>
+          <a data-asset="-linux-x86_64.tar.gz" href="https://github.com/rrgmc/dreame-control/releases/latest">Archive (tar.gz)</a>
+        </li>
+        <li data-os="android">
+          <h3>Android</h3>
+          <p>Android 8.0 or newer. Open the file on the phone.</p>
+          <a class="button" data-asset=".apk" href="https://github.com/rrgmc/dreame-control/releases/latest">APK</a>
+          <p class="small">The phone asks you to allow installations from your browser or file manager.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="before">
+    <div class="wrap">
+      <h2>Before you start</h2>
+      <dl>
+        <div><dt>Which robots work?</dt><dd>The only tested robot is the Dreame L40 Ultra AE (<code>dreame.vacuum.r2579a</code>). Other Dreame vacuums use the same cloud and the same device model, so they may work in part.</dd></div>
+        <div><dt>Do I need an account?</dt><dd>Yes. You sign in with your own Dreamehome account, the same one the official app uses.</dd></div>
+        <div><dt>Does it work without the internet?</dt><dd>No. The apps talk to the robot through the Dreamehome cloud.</dd></div>
+        <div><dt>What happens to my password?</dt><dd>The apps never store it. They keep a sign-in token, so you stay signed in after a restart.</dd></div>
+        <div><dt>Is this an official app?</dt><dd>No. The project is not affiliated with or endorsed by Dreame. Use it at your own risk: commands and map edits change the robot's state.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="developers" class="developers">
+    <div class="wrap">
+      <div>
+        <h2>Build on the Rust library</h2>
+        <p>The apps share a Rust library that other programs can use. It signs in, reads the robot's status, sends commands, and decodes and edits maps.</p>
+        <pre tabindex="0"><code>[dependencies]
+dreame = { git = "https://github.com/rrgmc/dreame-control" }</code></pre>
+      </div>
+      <ul>
+        <li><a href="https://github.com/rrgmc/dreame-control/blob/master/RUST.md">Library and command-line tool</a><span>The crates, and the <code>dreame</code> tool</span></li>
+        <li><a href="https://github.com/rrgmc/dreame-control/blob/master/BUILDING.md">Build from source</a><span>The desktop and Android apps</span></li>
+        <li><a href="https://github.com/rrgmc/dreame-control/blob/master/docs/research/README.md">Research</a><span>How the cloud, the device model and the map format work</span></li>
+        <li><a href="https://github.com/rrgmc/dreame-control/issues">Report a problem</a><span>Issues on GitHub</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Dreame Control, by Rangel Reale</span>
+    <span><a href="https://github.com/rrgmc/dreame-control/blob/master/LICENSE">MIT licence</a> <a href="https://github.com/rrgmc/dreame-control/blob/master/CHANGELOG.md">Changelog</a></span>
+  </div>
+</footer>
+</body>
+</html>
