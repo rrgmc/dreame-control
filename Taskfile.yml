@@ -61,6 +61,11 @@ tasks:
     cmds:
       - bash scripts/changelog.sh release {{.CLI_ARGS}}
 
+  site:
+    desc: Put the website together in dist/site/, to open index.html there in a browser.
+    cmds:
+      - bash scripts/build-site.sh dist/site
+
   # The `dreame` tool. Every task below is read-only on the robot.
 
   dreame:
