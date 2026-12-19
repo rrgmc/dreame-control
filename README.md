@@ -6,6 +6,8 @@ Dreame Control is an open replacement for the Dreamehome app. It controls Dreame
 
 The apps talk to the robot through the Dreamehome cloud. You sign in with your own Dreamehome account, the same one the official app uses.
 
+Website: <https://rrgmc.github.io/dreame-control/>
+
 Dreame Control is also a Rust library that other programs can use. See [RUST.md](RUST.md).
 
 > [!WARNING]

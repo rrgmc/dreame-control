@@ -42,6 +42,7 @@ Dreame Control, an open replacement for the Dreamehome app: a Rust library for D
 | `tools/dreame-lab-android` | Android lab app on `dreame-ffi`; build with `task lab:android` |
 | `changelog.d/` | Unreleased changelog fragments, merged into `CHANGELOG.md` on release |
 | `scripts/` | Repository scripts, such as `changelog.sh` |
+| `site/` | The website, published to GitHub Pages by `.github/workflows/pages.yml`; preview with `task site` |
 | `docs/research/` | Protocol, device model and map research |
 | `local/` | Git-ignored: credentials (`local/env`), captures and outputs (`local/out/`), reference clones, APK analysis |
 

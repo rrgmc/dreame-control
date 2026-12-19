@@ -1,0 +1,50 @@
+# Publishes the website (site/) to GitHub Pages: https://rrgmc.github.io/dreame-control/
+# The repository's Pages source must be "GitHub Actions".
+name: Website
+
+on:
+  push:
+    branches: [master]
+    # What scripts/build-site.sh puts in the website.
+    paths:
+      - site/**
+      - docs/screenshots/**
+      - apps/dreame-desktop/assets/icon-256.png
+      - scripts/build-site.sh
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a running one finishes.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the website
+        run: bash scripts/build-site.sh _site
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

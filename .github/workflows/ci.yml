@@ -46,8 +46,11 @@ jobs:
     with:
       version-files: Cargo.toml
       # Never built by CI: the developer tasks, the lab Android app, the desktop packaging scripts
-      # (the release runs them) and the changelog script (the release and the tasks run it).
-      ignore: Taskfile.yml tools/dreame-lab-android/ apps/dreame-desktop/packaging/ scripts/changelog.sh
+      # (the release runs them), the changelog script (the release and the tasks run it) and the
+      # website (pages.yml publishes it).
+      ignore: >-
+        Taskfile.yml tools/dreame-lab-android/ apps/dreame-desktop/packaging/ scripts/changelog.sh
+        site/ scripts/build-site.sh .github/workflows/pages.yml
       components: |
         android: apps/dreame-android
       # Code only some platforms compile. Linux, the quick tier, needs no line.
